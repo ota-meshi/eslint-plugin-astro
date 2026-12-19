@@ -212,6 +212,35 @@ export default [
 ]
 ```
 
+### Using with `eslint-plugin-react`
+
+If your Astro project uses React components alongside `.astro` files, scope `eslint-plugin-react` to your JS/JSX/TS/TSX files so React rules do not run against `.astro` templates:
+
+```js
+import eslintPluginAstro from "eslint-plugin-astro"
+import reactPlugin from "eslint-plugin-react"
+
+export default [
+  ...eslintPluginAstro.configs.recommended,
+  {
+    files: ["**/*.{js,jsx,ts,tsx}"],
+    ...reactPlugin.configs.flat.recommended,
+    ...reactPlugin.configs.flat["jsx-runtime"],
+    settings: {
+      react: {
+        version: "detect",
+      },
+    },
+  },
+]
+```
+
+If you lint `.astro` files from the CLI, include the React extensions as well:
+
+```bash
+eslint "src/**/*.{js,jsx,ts,tsx,astro}"
+```
+
 ### Running ESLint from the command line
 
 If you want to run `eslint` from the command line, make sure you include the `.astro` extension using a glob pattern, because ESLint targets only `.js` files by default.
