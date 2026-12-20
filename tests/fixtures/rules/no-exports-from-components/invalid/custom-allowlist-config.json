@@ -1,0 +1,7 @@
+{
+  "options": [
+    {
+      "allowExportNames": ["Route", "default"]
+    }
+  ]
+}

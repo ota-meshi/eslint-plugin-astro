@@ -43,7 +43,19 @@ export const x = 42
 
 ## 🔧 Options
 
-Nothing.
+```json
+{
+  "astro/no-exports-from-components": [
+    "error",
+    { "allowExportNames": ["Route"] }
+  ]
+}
+```
+
+`allowExportNames` adds case-sensitive names to the rule's built-in exceptions.
+For an aliased export such as `export { localRoute as Route }`, list the exported
+name (`Route`), not the local name. This option does not change how type-only,
+default, or wildcard exports are checked.
 
 ## 🚀 Version
 

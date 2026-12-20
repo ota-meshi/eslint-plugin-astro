@@ -1,0 +1,22 @@
+[
+  {
+    "message": "Exporting values from components is not allowed.",
+    "line": 2,
+    "column": 8
+  },
+  {
+    "message": "Exporting values from components is not allowed.",
+    "line": 4,
+    "column": 10
+  },
+  {
+    "message": "Exporting values from components is not allowed.",
+    "line": 4,
+    "column": 27
+  },
+  {
+    "message": "Exporting values from components is not allowed.",
+    "line": 5,
+    "column": 1
+  }
+]
