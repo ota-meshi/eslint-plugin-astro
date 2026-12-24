@@ -1,0 +1,11 @@
+---
+let a = true
+let b = false
+let rest = {}
+---
+
+<div class:list={[a ? "x" : b ? "x" : "y"]}></div>
+<div class:list={[a || b ? "x" : a ? "x " : ""]}></div>
+<div class:list={[{ x: a }, b ? "x" : ""]}></div>
+<div class:list={[{ y: a }, b ? "x" : "", { x: a }]}></div>
+<div class:list={[{ ...rest }, b ? "x" : ""]}></div>

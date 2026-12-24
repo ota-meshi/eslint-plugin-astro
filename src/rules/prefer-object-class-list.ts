@@ -65,6 +65,18 @@ export default createRule("prefer-object-class-list", {
         return `{${this.toPropsString()}}`
       }
 
+      /** Checks that no property of the object can have the same key. */
+      public canMergeInto(object: TSESTree.ObjectExpression) {
+        return object.properties.every((prop) => {
+          if (prop.type !== AST_NODE_TYPES.Property) return false
+          const name = getPropertyName(prop)
+          return (
+            name != null &&
+            this.props.every(({ key }) => key !== JSON.stringify(name))
+          )
+        })
+      }
+
       public fixObject({
         fixer,
         object,
@@ -168,6 +180,23 @@ export default createRule("prefer-object-class-list", {
         chainsText = `(${chainsText})`
       }
       return `${text} && ${chainsText}`
+    }
+
+    /**
+     * Joins the conditions that give the same class.
+     */
+    function exprsToString(exprs: Expr[]): string {
+      if (exprs.length === 1) {
+        return exprToString(exprs[0])
+      }
+      return exprs
+        .map((expr) => {
+          const text = exprToString(expr)
+          return !expr.chains && needParenthesesForLogical(expr)
+            ? `(${text})`
+            : text
+        })
+        .join(" || ")
     }
 
     /**
@@ -363,20 +392,29 @@ export default createRule("prefer-object-class-list", {
         messageId: "unexpected",
         *fix(fixer) {
           const classProps = new NewObjectProps()
+          const classExprs = new Map<string, Expr[]>()
           let beforeSpaces = ""
           let afterSpaces = ""
           for (const [expr, className] of map) {
             const trimmedClassName = className.trim()
             if (trimmedClassName) {
-              classProps.props.push({
-                key: JSON.stringify(trimmedClassName),
-                value: exprToString(expr),
-              })
-            } else if (!classProps.props.length) {
+              const exprs = classExprs.get(trimmedClassName)
+              if (exprs) {
+                exprs.push(expr)
+              } else {
+                classExprs.set(trimmedClassName, [expr])
+              }
+            } else if (!classExprs.size) {
               beforeSpaces += className
             } else {
               afterSpaces += className
             }
+          }
+          for (const [className, exprs] of classExprs) {
+            classProps.props.push({
+              key: JSON.stringify(className),
+              value: exprsToString(exprs),
+            })
           }
 
           yield* state.fixExpression({
@@ -469,7 +507,11 @@ export default createRule("prefer-object-class-list", {
               )
               return
             }
-            const object = findClosestObject(element.array, element.node)
+            const object = findClosestObject(
+              element.array,
+              element.node,
+              data.newProps,
+            )
             if (object) {
               // merge object
               yield data.newProps.fixObject({ fixer: data.fixer, object })
@@ -500,7 +542,11 @@ export default createRule("prefer-object-class-list", {
           },
           *fixExpression(data) {
             if (element.array) {
-              const object = findClosestObject(element.array, element.node)
+              const object = findClosestObject(
+                element.array,
+                element.node,
+                data.newProps,
+              )
               if (object) {
                 // merge object
                 yield data.fixer.removeRange(
@@ -534,11 +580,13 @@ export default createRule("prefer-object-class-list", {
       }
 
       /**
-       * Finds the object expression that is closest to the given array element.
+       * Finds the object expression that is closest to the given array element
+       * and can take the new properties.
        */
       function findClosestObject(
         array: TSESTree.ArrayExpression,
         target: TSESTree.Expression,
+        newProps: NewObjectProps,
       ) {
         const index = array.elements.indexOf(target)
         const afterElements = array.elements.slice(index + 1)
@@ -547,11 +595,17 @@ export default createRule("prefer-object-class-list", {
 
         for (let index = 0; index < length; index++) {
           const after = afterElements[index]
-          if (after?.type === AST_NODE_TYPES.ObjectExpression) {
+          if (
+            after?.type === AST_NODE_TYPES.ObjectExpression &&
+            newProps.canMergeInto(after)
+          ) {
             return after
           }
           const before = beforeElements[index]
-          if (before?.type === AST_NODE_TYPES.ObjectExpression) {
+          if (
+            before?.type === AST_NODE_TYPES.ObjectExpression &&
+            newProps.canMergeInto(before)
+          ) {
             return before
           }
         }
