@@ -5,6 +5,7 @@ import { createRule } from "../utils/index.ts"
 import type { TrackedReferences } from "@eslint-community/eslint-utils"
 import {
   isOpeningParenToken,
+  isParenthesized,
   ReferenceTracker,
 } from "@eslint-community/eslint-utils"
 import {
@@ -52,6 +53,8 @@ export default createRule("prefer-split-class-list", {
     const splitLiteral = Boolean(context.options[0]?.splitLiteral)
 
     type TransformArray = (fixer: Rule.RuleFixer) => Iterable<Rule.Fix>
+    /** The text around the expression, to be repeated on both sides of the split. */
+    type Wrapper = { open: string; close: string }
 
     /** Check if it should be reported. */
     function shouldReport(state: {
@@ -109,7 +112,7 @@ export default createRule("prefer-split-class-list", {
     function verifyExpression(
       node: TSESTree.Expression | TSESTree.SpreadElement,
       transformArray: TransformArray,
-      call?: string,
+      wrapper: Wrapper = { open: "", close: "" },
     ) {
       if (node.type === AST_NODE_TYPES.TemplateLiteral) {
         const first = node.quasis[0]
@@ -119,15 +122,19 @@ export default createRule("prefer-split-class-list", {
             isFirstElement: first === quasi,
             isLastElement: last === quasi,
             transformArray,
-            call,
+            wrapper,
           })
         }
       } else if (node.type === AST_NODE_TYPES.BinaryExpression) {
-        verifyBinaryExpression(node, transformArray)
+        verifyBinaryExpression(node, transformArray, wrapper)
       } else if (node.type === AST_NODE_TYPES.ArrayExpression) {
         for (const element of node.elements) {
           if (element) {
-            verifyExpression(element, transformArray)
+            verifyExpression(
+              element,
+              transformArray,
+              withParentheses(element, { open: "", close: "" }),
+            )
           }
         }
       } else if (node.type === AST_NODE_TYPES.Literal) {
@@ -136,7 +143,7 @@ export default createRule("prefer-split-class-list", {
             isFirstElement: true,
             isLastElement: true,
             transformArray,
-            call,
+            wrapper,
           })
         }
       } else if (node.type === AST_NODE_TYPES.CallExpression) {
@@ -144,8 +151,28 @@ export default createRule("prefer-split-class-list", {
           node.callee.type === AST_NODE_TYPES.MemberExpression &&
           getPropertyName(node.callee) === "trim"
         ) {
-          verifyExpression(node.callee.object, transformArray, ".trim()")
+          verifyExpression(
+            node.callee.object,
+            transformArray,
+            withParentheses(node.callee.object, {
+              open: wrapper.open,
+              close: `.trim()${wrapper.close}`,
+            }),
+          )
         }
+      }
+    }
+
+    /** Adds the parentheses of the given node to the wrapper. */
+    function withParentheses(
+      node: TSESTree.Expression | TSESTree.SpreadElement,
+      { open, close }: Wrapper,
+    ): Wrapper {
+      let count = 0
+      while (isParenthesized(count + 1, node, sourceCode)) count++
+      return {
+        open: open + "(".repeat(count),
+        close: ")".repeat(count) + close,
       }
     }
 
@@ -156,7 +183,7 @@ export default createRule("prefer-split-class-list", {
         isFirstElement: boolean
         isLastElement: boolean
         transformArray: TransformArray
-        call?: string
+        wrapper: Wrapper
       },
     ) {
       const stringEndOffset = node.tail ? node.range[1] - 1 : node.range[1] - 2
@@ -199,7 +226,10 @@ export default createRule("prefer-split-class-list", {
           messageId: "split",
           *fix(fixer) {
             yield* state.transformArray(fixer)
-            yield fixer.replaceTextRange(range, `\`${state.call || ""},\``)
+            yield fixer.replaceTextRange(
+              range,
+              `\`${state.wrapper.close},${state.wrapper.open}\``,
+            )
           },
         })
       }
@@ -209,6 +239,7 @@ export default createRule("prefer-split-class-list", {
     function verifyBinaryExpression(
       node: TSESTree.BinaryExpression,
       transformArray: TransformArray,
+      wrapper: Wrapper,
     ) {
       const elements = extractConcatExpressions(node, sourceCode)
       if (elements == null) {
@@ -222,6 +253,7 @@ export default createRule("prefer-split-class-list", {
             isFirstElement: first === element,
             isLastElement: last === element,
             transformArray,
+            wrapper,
           })
         }
       }
@@ -234,7 +266,7 @@ export default createRule("prefer-split-class-list", {
         isFirstElement: boolean
         isLastElement: boolean
         transformArray: TransformArray
-        call?: string
+        wrapper: Wrapper
       },
     ) {
       const quote = sourceCode.text[node.range[0]]
@@ -325,7 +357,7 @@ export default createRule("prefer-split-class-list", {
 
             yield fixer.replaceTextRange(
               replaceRange,
-              `${leftQuote}${state.call || ""},${rightQuote}`,
+              `${leftQuote}${state.wrapper.close},${state.wrapper.open}${rightQuote}`,
             )
           },
         })

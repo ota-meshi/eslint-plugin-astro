@@ -1,0 +1,11 @@
+---
+let value = "foo"
+---
+
+<div class:list={[(value + " a")]}></div>
+<div class:list={[(("a " + value))]}></div>
+<div class:list={[(`a ${value}`)]}></div>
+<div class:list={(value + " a")}></div>
+<div class:list={(value + " a").trim()}></div>
+<div class:list={[(`a ${value}`).trim()]}></div>
+<div class:list={[((value + " a").trim())]}></div>
