@@ -37,10 +37,8 @@ export default createRule("no-exports-from-components", {
 
     const options = context.options[0] as
       { allowExportNames?: string[] } | undefined
-    const allowedNamedExports = new Set([
-      ...ALLOWED_EXPORTS,
-      ...(options?.allowExportNames ?? []),
-    ])
+    const customNames = new Set(options?.allowExportNames)
+    const allowedNamedExports = new Set([...ALLOWED_EXPORTS, ...customNames])
 
     /**
      * Verify for export declarations
@@ -82,7 +80,22 @@ export default createRule("no-exports-from-components", {
       },
       ExportNamedDeclaration(node) {
         if (node.exportKind === "type") return
-        verifyDeclaration(node.declaration, allowedNamedExports)
+        const declaration = node.declaration
+        if (
+          customNames.size > 0 &&
+          (declaration?.type === "ClassDeclaration" ||
+            declaration?.type === "VariableDeclaration")
+        ) {
+          // Preserve the built-in exceptions when no configured name is exported.
+          const variables = sourceCode.getDeclaredVariables(declaration)
+          if (
+            variables.some(({ name }) => customNames.has(name)) &&
+            variables.every(({ name }) => allowedNamedExports.has(name))
+          ) {
+            return
+          }
+        }
+        verifyDeclaration(declaration, allowedNamedExports)
         for (const spec of node.specifiers) {
           if (spec.exportKind === "type" || spec.exported.type !== "Identifier")
             continue

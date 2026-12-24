@@ -4,5 +4,7 @@ export function registerRoute() {}
 const local = 1
 export { local as publicAlias }
 export const prerender = true
+export class RouteList<T> {}
+export const { link: Link, paths: [Path] } = routes
 export type Example = string
 ---

@@ -6,6 +6,11 @@
   },
   {
     "message": "Exporting values from components is not allowed.",
+    "line": 3,
+    "column": 8
+  },
+  {
+    "message": "Exporting values from components is not allowed.",
     "line": 4,
     "column": 10
   },
@@ -18,5 +23,10 @@
     "message": "Exporting values from components is not allowed.",
     "line": 5,
     "column": 1
+  },
+  {
+    "message": "Exporting values from components is not allowed.",
+    "line": 6,
+    "column": 8
   }
 ]
