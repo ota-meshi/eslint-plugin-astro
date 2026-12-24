@@ -1,4 +1,5 @@
 import type { AST } from "astro-eslint-parser"
+import { AST_NODE_TYPES } from "@typescript-eslint/types"
 import { createRule } from "../utils/index.ts"
 import { getAttributeName } from "../utils/ast-utils.ts"
 import type { RuleModule } from "../types.ts"
@@ -47,10 +48,12 @@ export default createRule("no-set-text-directive", {
             return
           }
 
-          const valueText =
-            attr.type === "AstroTemplateLiteralAttribute"
-              ? `{${sourceCode.getText(attr.value)}}`
-              : sourceCode.getText(attr.value)
+          let valueText = sourceCode.getText(attr.value)
+          if (attr.type === "AstroTemplateLiteralAttribute") {
+            valueText = `{${valueText}}`
+          } else if (attr.value.type === AST_NODE_TYPES.Literal) {
+            valueText = `{${JSON.stringify(attr.value.value)}}`
+          }
           if (element.openingElement.selfClosing) {
             if (
               sourceCode.text.slice(

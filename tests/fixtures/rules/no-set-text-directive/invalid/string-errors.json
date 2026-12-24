@@ -1,0 +1,27 @@
+[
+  {
+    "message": "Don't use `set:text`.",
+    "line": 1,
+    "column": 4
+  },
+  {
+    "message": "Don't use `set:text`.",
+    "line": 2,
+    "column": 4
+  },
+  {
+    "message": "Don't use `set:text`.",
+    "line": 3,
+    "column": 4
+  },
+  {
+    "message": "Don't use `set:text`.",
+    "line": 4,
+    "column": 4
+  },
+  {
+    "message": "Don't use `set:text`.",
+    "line": 5,
+    "column": 4
+  }
+]
