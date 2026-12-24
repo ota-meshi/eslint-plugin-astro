@@ -1,0 +1,19 @@
+{
+  "languageOptions": {
+    "parserOptions": {
+      "parser": "@typescript-eslint/parser"
+    }
+  },
+  "options": [
+    {
+      "allowExportNames": [
+        "Route",
+        "registerRoute",
+        "publicAlias",
+        "RouteList",
+        "Link",
+        "Path"
+      ]
+    }
+  ]
+}
