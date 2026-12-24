@@ -1,0 +1,27 @@
+[
+  {
+    "message": "Unexpected class using the ternary operator.",
+    "line": 7,
+    "column": 19
+  },
+  {
+    "message": "Unexpected class using the ternary operator.",
+    "line": 8,
+    "column": 19
+  },
+  {
+    "message": "Unexpected class using the ternary operator.",
+    "line": 9,
+    "column": 29
+  },
+  {
+    "message": "Unexpected class using the ternary operator.",
+    "line": 10,
+    "column": 29
+  },
+  {
+    "message": "Unexpected class using the ternary operator.",
+    "line": 11,
+    "column": 32
+  }
+]

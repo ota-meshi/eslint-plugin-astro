@@ -1,0 +1,11 @@
+---
+let a = true
+let b = false
+let rest = {}
+---
+
+<div class:list={[{"x": a || !a && b, "y": !a && !b}]}></div>
+<div class:list={[{"x": (a || b) || !(a || b) && a}]}></div>
+<div class:list={[{ x: a }, {"x": b}]}></div>
+<div class:list={[{ y: a,"x": b },  { x: a }]}></div>
+<div class:list={[{ ...rest }, {"x": b}]}></div>
